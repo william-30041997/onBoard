@@ -23,4 +23,5 @@ Disclamers:
 1. A categoria das listas poderá ser uma lista de enums ja criado pela gente, contudo o usuario poderá adicionar uma categoria nova se ele não encotrar na lista, ou seja, não podemos apenas validar a lista que criamos incialmente
 
 ### Etapa 2
-Depois de concluir a etapa 1 iremos inciar esta etapa.
+Agora que todas as rotas funcionam, temos que adicionar o model de user e sessão. Precisaremos criar autenticação via cookies. Então teremos o model de usuario e o model de sessao (ambos voce vai criar). Como agora temos o user, então precisamos relacionar as duas tabelas existentes a este model.
+Alem disso, criaremos a autenticação via middlere da sessão encaminhada. 

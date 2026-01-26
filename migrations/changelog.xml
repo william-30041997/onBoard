@@ -75,4 +75,91 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="002-add-authentication" author="backend-team">
+        <comment>Add user and session tables, and relate lists to users</comment>
+        
+        <!-- Create users table -->
+        <createTable tableName="users">
+            <column name="id" type="UUID" defaultValueComputed="uuid_generate_v4()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="password_hash" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <!-- Create sessions table -->
+        <createTable tableName="sessions">
+            <column name="id" type="UUID" defaultValueComputed="uuid_generate_v4()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="UUID">
+                <constraints nullable="false" foreignKeyName="fk_sessions_user_id" references="users(id)" deleteCascade="true"/>
+            </column>
+            <column name="session_token" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <!-- Add user_id to lists table (nullable first for migration) -->
+        <addColumn tableName="lists">
+            <column name="user_id" type="UUID">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        
+        <!-- Note: Existing lists will have user_id as NULL.
+             Users should create an account and reassign their lists, or
+             a migration script can be run separately to assign lists to users.
+             For now, we keep it nullable to allow the system to work with existing data.
+             
+             To make user_id required for new lists, add a NOT NULL constraint
+             after migrating existing data. -->
+        
+        <!-- Add foreign key constraint for lists.user_id -->
+        <addForeignKeyConstraint
+            baseTableName="lists"
+            baseColumnNames="user_id"
+            constraintName="fk_lists_user_id"
+            referencedTableName="users"
+            referencedColumnNames="id"
+            onDelete="CASCADE"/>
+        
+        <!-- Create indices for better query performance -->
+        <createIndex indexName="idx_users_email" tableName="users">
+            <column name="email"/>
+        </createIndex>
+        
+        <createIndex indexName="idx_sessions_user_id" tableName="sessions">
+            <column name="user_id"/>
+        </createIndex>
+        
+        <createIndex indexName="idx_sessions_token" tableName="sessions">
+            <column name="session_token"/>
+        </createIndex>
+        
+        <createIndex indexName="idx_sessions_expires_at" tableName="sessions">
+            <column name="expires_at"/>
+        </createIndex>
+        
+        <createIndex indexName="idx_lists_user_id" tableName="lists">
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

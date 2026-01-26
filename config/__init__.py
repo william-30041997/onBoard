@@ -6,19 +6,16 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Database configuration
-DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql+psycopg2://todo_user:todo_password@localhost:5432/todo')
+DATABASE_URL = os.getenv('DATABASE_URL')
 
-# Create engine with lazy connection
 engine = create_engine(
     DATABASE_URL,
-    echo=False,  # Set to True for SQL logging
+    echo=False, 
     poolclass=NullPool if os.getenv('QUART_ENV') == 'testing' else None,
-    pool_pre_ping=True,  # Verify connections before using
+    pool_pre_ping=True,
     connect_args={'timeout': 5} if 'sqlite' in DATABASE_URL else {}
 )
 
-# Session factory
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
@@ -28,20 +25,18 @@ SessionLocal = sessionmaker(
 
 
 def get_session() -> Session:
-    """Dependency to get database session"""
+    """Dependência para obter a sessão do banco de dados"""
     return SessionLocal()
 
 
 async def init_db():
-    """Initialize database tables"""
+    """Inicializar tabelas do banco de dados"""
     try:
         from models import Base
         Base.metadata.create_all(bind=engine)
-        print("✓ Database tables initialized")
+        print("Tabelas do banco de dados inicializadas")
     except Exception as e:
-        print(f"⚠ Warning: Could not initialize database: {e}")
-        print("  This is normal if PostgreSQL is not running.")
-        print("  The app will work with database when it becomes available.")
+        print(f"Não foi possível inicializar o banco de dados: {e}")
 
 
 async def close_db():

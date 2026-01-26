@@ -69,9 +69,7 @@ class DuplicateResource(BadRequest):
     """Raised when trying to create duplicate resource"""
     
     def __init__(self, resource: str, field: str = None):
-        message = f"Duplicate {resource}"
-        if field:
-            message += f": {field} already exists"
+        message = f"Já existe um {resource} com este {field}"
         super().__init__(message=message)
 
 
@@ -85,9 +83,16 @@ class UnprocessableEntity(APIException):
             details=details
         )
 
-
+ 
 class InternalServerError(APIException):
     """Raised for internal server errors"""
     
     def __init__(self, message: str = "Internal server error"):
         super().__init__(message=message, status_code=500)
+
+
+class Unauthorized(APIException):
+    """Raised when user is not authenticated"""
+    
+    def __init__(self, message: str = "Authentication required"):
+        super().__init__(message=message, status_code=401)

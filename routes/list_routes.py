@@ -7,14 +7,16 @@ from models import List as ListModel
 from schemas import ListCreate, ListUpdate, ListResponse, ListResponseWithTasks, TaskResponse
 from config import SessionLocal
 from app.exceptions import (
-    ValidationException, ResourceNotFound, InvalidUUID, APIException
+    ValidationException, ResourceNotFound, InvalidUUID, APIException, Unauthorized
 )
+from app.middleware import require_auth
 from pydantic import ValidationError
 
 bp = Blueprint('lists', __name__, url_prefix='/lists')
 
 
 @bp.route('', methods=['POST'])
+@require_auth
 async def create_list():
     """ Cria uma nova lista de tarefas """
     try:
@@ -26,6 +28,7 @@ async def create_list():
             categories = [cat.model_dump(exclude_none=True) for cat in list_data.categories]
             
             new_list = ListModel(
+                user_id=request.current_user.id,
                 name=list_data.name,
                 categories=categories,
             )
@@ -43,12 +46,15 @@ async def create_list():
 
 
 @bp.route('', methods=['GET'])
+@require_auth
 async def get_lists():
-    """Buscar todas as listas"""
+    """Buscar todas as listas do usuário autenticado"""
     try:
         session = SessionLocal()
         try:
-            lists = session.query(ListModel).all()
+            lists = session.query(ListModel).filter(
+                ListModel.user_id == request.current_user.id
+            ).all()
             
             response = []
             for list_item in lists:
@@ -65,13 +71,17 @@ async def get_lists():
 
 
 @bp.route('/<list_id>', methods=['GET'])
+@require_auth
 async def get_list(list_id: str):
     """Buscar uma lista especifica"""
     try:
         session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
+            list_item = session.query(ListModel).filter(
+                ListModel.id == list_uuid,
+                ListModel.user_id == request.current_user.id
+            ).first()
             
             if not list_item:
                 raise ResourceNotFound('List', list_uuid)
@@ -84,19 +94,25 @@ async def get_list(list_id: str):
         finally:
             session.close()
     except ValueError:
-        return jsonify({'error': 'Invalid list ID format'}), 400
+        raise InvalidUUID(list_id)
+    except ResourceNotFound:
+        raise
     except Exception as e:
-        return jsonify({'error': 'Internal server error', 'detail': str(e)}), 500
+        raise APIException(str(e), status_code=500)
 
 
 @bp.route('/<list_id>', methods=['PUT'])
+@require_auth
 async def update_list(list_id: str):
     """Modificar lista"""
     try:
         session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
+            list_item = session.query(ListModel).filter(
+                ListModel.id == list_uuid,
+                ListModel.user_id == request.current_user.id
+            ).first()
             
             if not list_item:
                 raise ResourceNotFound('List', str(list_uuid))
@@ -135,13 +151,17 @@ async def update_list(list_id: str):
 
 
 @bp.route('/<list_id>', methods=['DELETE'])
+@require_auth
 async def delete_list(list_id: str):
     """Deletar lista"""
     try:
         session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
+            list_item = session.query(ListModel).filter(
+                ListModel.id == list_uuid,
+                ListModel.user_id == request.current_user.id
+            ).first()
             
             if not list_item:
                 raise ResourceNotFound('List', str(list_uuid))

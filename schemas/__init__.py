@@ -159,5 +159,70 @@ class TaskResponse(BaseModel):
         from_attributes = True
 
 
+# Authentication Schemas
+class UserCreate(BaseModel):
+    email: str = Field(..., min_length=1, max_length=255)
+    password: str = Field(..., min_length=6)
+
+
+class UserLogin(BaseModel):
+    email: str = Field(..., min_length=1, max_length=255)
+    password: str = Field(..., min_length=1)
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    created_at: datetime
+    updated_at: datetime
+    
+    @field_validator('id', mode='before')
+    @classmethod
+    def convert_uuid(cls, v):
+        if isinstance(v, UUID):
+            return str(v)
+        return v
+    
+    @field_serializer('created_at', 'updated_at')
+    def serialize_datetime(self, value: datetime) -> str:
+        """Serializa datetime em ISO 8601 UTC sem microsegundos"""
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        value = value.replace(microsecond=0)
+        return value.isoformat().replace('+00:00', 'Z')
+    
+    class Config:
+        from_attributes = True
+
+
+class SessionResponse(BaseModel):
+    id: str
+    user_id: str
+    expires_at: datetime
+    created_at: datetime
+    
+    @field_validator('id', 'user_id', mode='before')
+    @classmethod
+    def convert_uuid(cls, v):
+        if isinstance(v, UUID):
+            return str(v)
+        return v
+    
+    @field_serializer('created_at', 'expires_at')
+    def serialize_datetime(self, value: datetime) -> str:
+        """Serializa datetime em ISO 8601 UTC sem microsegundos"""
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        value = value.replace(microsecond=0)
+        return value.isoformat().replace('+00:00', 'Z')
+    
+    class Config:
+        from_attributes = True
+
+
 # Update forward references
 ListResponseWithTasks.model_rebuild()

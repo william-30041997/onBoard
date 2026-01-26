@@ -1,35 +1,35 @@
-.PHONY: help install dev run test clean docker-build docker-up docker-down venv
+.PHONY: Ajuda na configuração e execução do projeto
 
 VENV := venv
 PYTHON := $(VENV)/bin/python
 PIP := $(VENV)/bin/pip
 
 help:
-	@echo "TODO List Backend - Available Commands"
+	@echo "TODO List Backend - Comandos disponíveis"
 	@echo ""
 	@echo "Setup & Installation:"
-	@echo "  make venv          - Create virtual environment"
-	@echo "  make install       - Install dependencies in virtual environment"
-	@echo "  make dev           - Setup development environment (venv + install + .env)"
+	@echo "  make venv          - Criar ambiente virtual"
+	@echo "  make install       - Instalar dependências no ambiente virtual"
+	@echo "  make dev           - Configurar ambiente de desenvolvimento (venv + install + .env)"
 	@echo ""
 	@echo "Running:"
-	@echo "  make run           - Run application locally"
+	@echo "  make run           - Executar aplicação localmente"
 	@echo "  make docker-build  - Build Docker image"
-	@echo "  make docker-up     - Start services with Docker Compose"
-	@echo "  make docker-down   - Stop Docker services"
+	@echo "  make docker-up     - Iniciar serviços com Docker Compose"
+	@echo "  make docker-down   - Parar serviços com Docker Compose"
 	@echo ""
 	@echo "Database:"
-	@echo "  make db-init       - Initialize database"
-	@echo "  make db-migrate    - Run Liquibase migrations"
-	@echo "  make db-reset      - Reset database (remove all tables)"
+	@echo "  make db-init       - Inicializar banco de dados"
+	@echo "  make db-migrate    - Executar migrações do Liquibase"
+	@echo "  make db-reset      - Resetar banco de dados (remover todas as tabelas)"
 	@echo ""
 	@echo "Testing & Code Quality:"
-	@echo "  make test          - Run tests"
-	@echo "  make lint          - Run linters"
-	@echo "  make format        - Format code with Black"
+	@echo "  make test          - Executar testes"
+	@echo "  make lint          - Executar linters"
+	@echo "  make format        - Formatar código com Black"
 	@echo ""
 	@echo "Utilities:"
-	@echo "  make clean         - Remove build artifacts"
+	@echo "  make clean         - Remover artefatos de build"
 
 venv:
 	python3.11 -m venv $(VENV)
@@ -40,8 +40,8 @@ install: venv
 
 dev: install
 	if [ ! -f .env ]; then cp .env.example .env; fi
-	@echo "✓ Development environment ready"
-	@echo "To run the app: make run"
+	@echo "✓ Ambiente de desenvolvimento pronto"
+	@echo "Para executar a aplicação: make run"
 
 run:
 	$(PYTHON) -m quart --app app.main:create_app run --host 0.0.0.0 --port 8000
@@ -71,7 +71,7 @@ docker-down:
 	docker compose down
 
 db-init:
-	@echo "Database will be initialized automatically on app startup"
+	@echo "O banco de dados será inicializado automaticamente no início da aplicação"
 
 db-migrate:
 	$(PYTHON) scripts/migrate.py

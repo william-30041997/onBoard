@@ -2,17 +2,15 @@ from quart import Quart, jsonify
 from pydantic import ValidationError
 from dotenv import load_dotenv
 from config import init_db, close_db
-from routes import list_routes, task_routes
-from app.exceptions import APIException, ValidationException
+from routes import list_routes, task_routes, auth_routes
+from app.exceptions import APIException, ValidationException, Unauthorized
 
 load_dotenv()
 
 
 def create_app():
-    """Application factory"""
     app = Quart(__name__)
     
-    # Register startup/shutdown handlers
     @app.before_serving
     async def startup():
         await init_db()
@@ -22,6 +20,7 @@ def create_app():
         await close_db()
     
     # Register blueprints
+    app.register_blueprint(auth_routes.bp)
     app.register_blueprint(list_routes.bp)
     app.register_blueprint(task_routes.bp)
     
@@ -33,6 +32,11 @@ def create_app():
     # Custom API exception handler
     @app.errorhandler(APIException)
     async def handle_api_exception(error):
+        return jsonify(error.to_dict()), error.status_code
+    
+    # Unauthorized exception handler
+    @app.errorhandler(Unauthorized)
+    async def handle_unauthorized(error):
         return jsonify(error.to_dict()), error.status_code
     
     # Pydantic validation error handler

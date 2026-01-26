@@ -7,24 +7,38 @@ from models import Task as TaskModel, List as ListModel
 from schemas import TaskCreate, TaskUpdate, TaskResponse
 from config import SessionLocal
 from app.exceptions import (
-    ValidationException, ResourceNotFound, InvalidUUID, APIException
+    ValidationException, ResourceNotFound, InvalidUUID, APIException, Unauthorized
 )
+from app.middleware import require_auth
 from pydantic import ValidationError
 
 bp = Blueprint('tasks', __name__, url_prefix='/lists/<list_id>/tasks')
 
 
+def _validate_list_ownership(session: Session, list_id: UUID, user_id: UUID):
+    """Helper function to validate that a list belongs to the current user"""
+    list_item = session.query(ListModel).filter(
+        ListModel.id == list_id,
+        ListModel.user_id == user_id
+    ).first()
+    
+    if not list_item:
+        raise ResourceNotFound('List', str(list_id))
+    
+    return list_item
+
+
 @bp.route('', methods=['POST'])
+@require_auth
 async def create_task(list_id: str):
     """Create a new task in a list"""
     try:
         session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
             
-            if not list_item:
-                raise ResourceNotFound('List', str(list_uuid))
+            # Validate list ownership
+            _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             data = await request.get_json()
             task_data = TaskCreate(**data)
@@ -37,9 +51,6 @@ async def create_task(list_id: str):
             
             session.add(new_task)
             session.commit()
-        
-            # session.flush() 
-            # session.commit()
             
             _update_list_status(session, list_uuid)
             
@@ -59,16 +70,16 @@ async def create_task(list_id: str):
 
 
 @bp.route('', methods=['GET'])
+@require_auth
 async def get_tasks(list_id: str):
     """Get all tasks in a list"""
     try:
         session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
             
-            if not list_item:
-                return jsonify({'error': 'List not found'}), 404
+            # Validate list ownership
+            _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             tasks = session.query(TaskModel).filter(TaskModel.list_id == list_uuid).all()
             
@@ -77,12 +88,15 @@ async def get_tasks(list_id: str):
         finally:
             session.close()
     except ValueError:
-        return jsonify({'error': 'Invalid list ID format'}), 400
+        raise InvalidUUID(list_id)
+    except ResourceNotFound:
+        raise
     except Exception as e:
-        return jsonify({'error': 'Internal server error', 'detail': str(e)}), 500
+        raise APIException(str(e), status_code=500)
 
 
 @bp.route('/<task_id>', methods=['GET'])
+@require_auth
 async def get_task(list_id: str, task_id: str):
     """Get a specific task"""
     try:
@@ -91,27 +105,29 @@ async def get_task(list_id: str, task_id: str):
             list_uuid = UUID(list_id)
             task_uuid = UUID(task_id)
             
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
-            if not list_item:
-                return jsonify({'error': 'List not found'}), 404
+            # Validate list ownership
+            _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task = session.query(TaskModel).filter(
                 (TaskModel.id == task_uuid) & (TaskModel.list_id == list_uuid)
             ).first()
             
             if not task:
-                return jsonify({'error': 'Task not found'}), 404
+                raise ResourceNotFound('Task', str(task_uuid))
             
             return jsonify(TaskResponse.model_validate(task).model_dump()), 200
         finally:
             session.close()
     except ValueError:
-        return jsonify({'error': 'Invalid ID format'}), 400
+        raise InvalidUUID(f"{list_id} or {task_id}")
+    except ResourceNotFound:
+        raise
     except Exception as e:
-        return jsonify({'error': 'Internal server error', 'detail': str(e)}), 500
+        raise APIException(str(e), status_code=500)
 
 
 @bp.route('/<task_id>', methods=['PUT'])
+@require_auth
 async def update_task(list_id: str, task_id: str):
     """Update a task"""
     try:
@@ -120,16 +136,15 @@ async def update_task(list_id: str, task_id: str):
             list_uuid = UUID(list_id)
             task_uuid = UUID(task_id)
             
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
-            if not list_item:
-                return jsonify({'error': 'List not found'}), 404
+            # Validate list ownership
+            _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task = session.query(TaskModel).filter(
                 (TaskModel.id == task_uuid) & (TaskModel.list_id == list_uuid)
             ).first()
             
             if not task:
-                return jsonify({'error': 'Task not found'}), 404
+                raise ResourceNotFound('Task', str(task_uuid))
             
             data = await request.get_json()
             update_data = TaskUpdate(**data)
@@ -148,7 +163,7 @@ async def update_task(list_id: str, task_id: str):
                 if not task.done:
                     task.expire_at = update_data.expire_at
                 else:
-                    return jsonify({'error': 'Cannot update expiration date of completed task'}), 400
+                    raise APIException('Cannot update expiration date of completed task', status_code=400)
             
             task.updated_at = datetime.now(timezone.utc)
             
@@ -161,13 +176,18 @@ async def update_task(list_id: str, task_id: str):
             return jsonify(TaskResponse.model_validate(task).model_dump()), 200
         finally:
             session.close()
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 400
+    except ValidationError as e:
+        raise ValidationException(e)
+    except (ResourceNotFound, APIException):
+        raise
+    except ValueError:
+        raise InvalidUUID(f"{list_id} or {task_id}")
     except Exception as e:
-        return jsonify({'error': 'Internal server error', 'detail': str(e)}), 500
+        raise APIException(str(e), status_code=500)
 
 
 @bp.route('/<task_id>', methods=['DELETE'])
+@require_auth
 async def delete_task(list_id: str, task_id: str):
     """Deletar a task"""
     try:
@@ -176,9 +196,8 @@ async def delete_task(list_id: str, task_id: str):
             list_uuid = UUID(list_id)
             task_uuid = UUID(task_id)
             
-            list_item = session.query(ListModel).filter(ListModel.id == list_uuid).first()
-            if not list_item:
-                raise ResourceNotFound('List', str(list_uuid))
+            # Validate list ownership
+            _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task = session.query(TaskModel).filter(
                 (TaskModel.id == task_uuid) & (TaskModel.list_id == list_uuid)
@@ -207,7 +226,7 @@ async def delete_task(list_id: str, task_id: str):
     except (ResourceNotFound, ValidationException):
         raise
     except ValueError:
-        raise InvalidUUID(task_id)
+        raise InvalidUUID(f"{list_id} or {task_id}")
     except Exception as e:
         raise APIException(str(e), status_code=500)
 
