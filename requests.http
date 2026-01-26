@@ -1,0 +1,81 @@
+### Health Check
+GET http://localhost:8000/health
+
+### Create List
+POST http://localhost:8000/lists
+Content-Type: application/json
+
+{
+  "name": "My Work Tasks",
+  "categories": [
+    {
+      "enum": "Professional",
+      "custom": null
+    },
+    {
+      "enum": "Development and leisure",
+      "custom": "Python"
+    }
+  ]
+}
+
+### Get All Lists
+GET http://localhost:8000/lists
+
+### Get Specific List
+GET http://localhost:8000/lists/{list_id}
+
+### Update List
+PUT http://localhost:8000/lists/{list_id}
+Content-Type: application/json
+
+{
+  "name": "Updated List Name",
+  "done": false
+}
+
+### Create Task
+POST http://localhost:8000/lists/{list_id}/tasks
+Content-Type: application/json
+
+{
+  "desc": "Complete the project documentation",
+  "expire_at": "2026-02-28T23:59:59Z"
+}
+
+### Get All Tasks in List
+GET http://localhost:8000/lists/{list_id}/tasks
+
+### Get Specific Task
+GET http://localhost:8000/lists/{list_id}/tasks/{task_id}
+
+### Update Task
+PUT http://localhost:8000/lists/{list_id}/tasks/{task_id}
+Content-Type: application/json
+
+{
+  "desc": "Updated task description",
+  "done": false
+}
+
+### Mark Task as Complete
+PUT http://localhost:8000/lists/{list_id}/tasks/{task_id}
+Content-Type: application/json
+
+{
+  "done": true
+}
+
+### Update Task Expiration (only if not completed)
+PUT http://localhost:8000/lists/{list_id}/tasks/{task_id}
+Content-Type: application/json
+
+{
+  "expire_at": "2026-03-15T18:00:00Z"
+}
+
+### Delete Task
+DELETE http://localhost:8000/lists/{list_id}/tasks/{task_id}
+
+### Delete List (cascades to tasks)
+DELETE http://localhost:8000/lists/{list_id}

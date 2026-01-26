@@ -1,0 +1,25 @@
+[tool.poetry]
+name = "todo-back"
+version = "0.1.0"
+description = "TODO List Backend API with Quart and SQLAlchemy"
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+quart = "^0.19.0"
+sqlalchemy = "^2.0.0"
+pydantic = "^2.0.0"
+psycopg2-binary = "^2.9.0"
+python-dotenv = "^1.0.0"
+alembic = "^1.13.0"
+
+[tool.poetry.dev-dependencies]
+pytest = "^7.4.0"
+pytest-asyncio = "^0.21.0"
+black = "^23.0.0"
+flake8 = "^6.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
