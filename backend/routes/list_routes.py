@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from uuid import UUID, uuid4
 from datetime import datetime, timezone
+import json
 from schemas import ListCreate, ListUpdate, ListResponse, ListResponseWithTasks, TaskResponse
 from config import SessionLocal
 from app.exceptions import (
@@ -31,7 +32,7 @@ async def create_list():
             new_list_row = session.execute(
                 text(
                     "INSERT INTO lists (id, user_id, name, done, categories, created_at, updated_at) "
-                    "VALUES (:id, :user_id, :name, :done, :categories, :created_at, :updated_at) "
+                    "VALUES (:id, :user_id, :name, :done, CAST(:categories AS jsonb), :created_at, :updated_at) "
                     "RETURNING id, user_id, name, done, categories, created_at, updated_at"
                 ),
                 {
@@ -39,7 +40,7 @@ async def create_list():
                     "user_id": request.current_user.id,
                     "name": list_data.name,
                     "done": False,
-                    "categories": categories,
+                    "categories": json.dumps(categories),
                     "created_at": now,
                     "updated_at": now,
                 },
@@ -75,7 +76,7 @@ async def get_lists():
             for list_row in lists_rows:
                 tasks_rows = session.execute(
                     text(
-                        "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                        'SELECT id, list_id, "desc", done, completed_at, expire_at, '
                         "created_at, updated_at "
                         "FROM tasks WHERE list_id = :list_id"
                     ),
@@ -115,7 +116,7 @@ async def get_list(list_id: str):
             
             tasks_rows = session.execute(
                 text(
-                    "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                    'SELECT id, list_id, "desc", done, completed_at, expire_at, '
                     "created_at, updated_at "
                     "FROM tasks WHERE list_id = :list_id"
                 ),
@@ -184,7 +185,7 @@ async def update_list(list_id: str):
             updated_list_row = session.execute(
                 text(
                     "UPDATE lists "
-                    "SET name = :name, categories = :categories, done = :done, updated_at = :updated_at "
+                    "SET name = :name, categories = CAST(:categories AS jsonb), done = :done, updated_at = :updated_at "
                     "WHERE id = :id AND user_id = :user_id "
                     "RETURNING id, user_id, name, done, categories, created_at, updated_at"
                 ),
@@ -192,7 +193,7 @@ async def update_list(list_id: str):
                     "id": list_uuid,
                     "user_id": request.current_user.id,
                     "name": new_name,
-                    "categories": new_categories,
+                    "categories": json.dumps(new_categories),
                     "done": new_done,
                     "updated_at": now,
                 },

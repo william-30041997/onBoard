@@ -46,9 +46,9 @@ async def create_task(list_id: str):
             now = datetime.now(timezone.utc)
             new_task_row = session.execute(
                 text(
-                    "INSERT INTO tasks (id, list_id, desc, done, completed_at, expire_at, created_at, updated_at) "
+                    'INSERT INTO tasks (id, list_id, "desc", done, completed_at, expire_at, created_at, updated_at) '
                     "VALUES (:id, :list_id, :desc, :done, :completed_at, :expire_at, :created_at, :updated_at) "
-                    "RETURNING id, list_id, desc, done, completed_at, expire_at, created_at, updated_at"
+                    'RETURNING id, list_id, "desc", done, completed_at, expire_at, created_at, updated_at'
                 ),
                 {
                     "id": uuid4(),
@@ -91,7 +91,7 @@ async def get_tasks(list_id: str):
             
             tasks_rows = session.execute(
                 text(
-                    "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                    'SELECT id, list_id, "desc", done, completed_at, expire_at, '
                     "created_at, updated_at "
                     "FROM tasks WHERE list_id = :list_id"
                 ),
@@ -115,16 +115,24 @@ async def get_tasks(list_id: str):
 async def get_task(list_id: str, task_id: str):
     """Get a specific task"""
     try:
-        session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
+        except ValueError:
+            raise InvalidUUID(list_id)
+        
+        try:
             task_uuid = UUID(task_id)
+        except ValueError:
+            raise InvalidUUID(task_id)
+        
+        session = SessionLocal()
+        try:
             
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task_row = session.execute(
                 text(
-                    "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                    'SELECT id, list_id, "desc", done, completed_at, expire_at, '
                     "created_at, updated_at "
                     "FROM tasks WHERE id = :id AND list_id = :list_id LIMIT 1"
                 ),
@@ -137,9 +145,7 @@ async def get_task(list_id: str, task_id: str):
             return jsonify(TaskResponse.model_validate(task_row).model_dump()), 200
         finally:
             session.close()
-    except ValueError:
-        raise InvalidUUID(f"{list_id} or {task_id}")
-    except ResourceNotFound:
+    except (ResourceNotFound, InvalidUUID):
         raise
     except Exception as e:
         raise APIException(str(e), status_code=500)
@@ -150,16 +156,24 @@ async def get_task(list_id: str, task_id: str):
 async def update_task(list_id: str, task_id: str):
     """Update a task"""
     try:
-        session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
+        except ValueError:
+            raise InvalidUUID(list_id)
+        
+        try:
             task_uuid = UUID(task_id)
+        except ValueError:
+            raise InvalidUUID(task_id)
+        
+        session = SessionLocal()
+        try:
             
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             existing_task_row = session.execute(
                 text(
-                    "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                    'SELECT id, list_id, "desc", done, completed_at, expire_at, '
                     "created_at, updated_at "
                     "FROM tasks WHERE id = :id AND list_id = :list_id LIMIT 1"
                 ),
@@ -197,10 +211,10 @@ async def update_task(list_id: str, task_id: str):
             
             updated_task_row = session.execute(
                 text(
-                    "UPDATE tasks SET desc = :desc, done = :done, completed_at = :completed_at, "
+                    'UPDATE tasks SET "desc" = :desc, done = :done, completed_at = :completed_at, '
                     "expire_at = :expire_at, updated_at = :updated_at "
                     "WHERE id = :id AND list_id = :list_id "
-                    "RETURNING id, list_id, desc, done, completed_at, expire_at, created_at, updated_at"
+                    'RETURNING id, list_id, "desc", done, completed_at, expire_at, created_at, updated_at'
                 ),
                 {
                     "id": task_uuid,
@@ -223,10 +237,8 @@ async def update_task(list_id: str, task_id: str):
             session.close()
     except ValidationError as e:
         raise ValidationException(e)
-    except (ResourceNotFound, APIException):
+    except (ResourceNotFound, APIException, InvalidUUID):
         raise
-    except ValueError:
-        raise InvalidUUID(f"{list_id} or {task_id}")
     except Exception as e:
         raise APIException(str(e), status_code=500)
 
@@ -236,16 +248,24 @@ async def update_task(list_id: str, task_id: str):
 async def delete_task(list_id: str, task_id: str):
     """Deletar a task"""
     try:
-        session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
+        except ValueError:
+            raise InvalidUUID(list_id)
+        
+        try:
             task_uuid = UUID(task_id)
+        except ValueError:
+            raise InvalidUUID(task_id)
+        
+        session = SessionLocal()
+        try:
             
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task_row = session.execute(
                 text(
-                    "SELECT id, list_id, desc FROM tasks "
+                    'SELECT id, list_id, "desc" FROM tasks '
                     "WHERE id = :id AND list_id = :list_id LIMIT 1"
                 ),
                 {"id": task_uuid, "list_id": list_uuid},
@@ -273,10 +293,8 @@ async def delete_task(list_id: str, task_id: str):
             }), 200
         finally:
             session.close()
-    except (ResourceNotFound, ValidationException):
+    except (ResourceNotFound, ValidationException, InvalidUUID):
         raise
-    except ValueError:
-        raise InvalidUUID(f"{list_id} or {task_id}")
     except Exception as e:
         raise APIException(str(e), status_code=500)
 
