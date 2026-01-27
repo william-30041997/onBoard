@@ -1,9 +1,8 @@
 from quart import Blueprint, request, jsonify
 from sqlalchemy.orm import Session
-from sqlalchemy import select
-from uuid import UUID
+from sqlalchemy import text
+from uuid import UUID, uuid4
 from datetime import datetime, timezone
-from models import Task as TaskModel, List as ListModel
 from schemas import TaskCreate, TaskUpdate, TaskResponse
 from config import SessionLocal
 from app.exceptions import (
@@ -17,15 +16,18 @@ bp = Blueprint('tasks', __name__, url_prefix='/lists/<list_id>/tasks')
 
 def _validate_list_ownership(session: Session, list_id: UUID, user_id: UUID):
     """Helper function to validate that a list belongs to the current user"""
-    list_item = session.query(ListModel).filter(
-        ListModel.id == list_id,
-        ListModel.user_id == user_id
-    ).first()
+    list_row = session.execute(
+        text(
+            "SELECT id, user_id, name, done, categories, created_at, updated_at "
+            "FROM lists WHERE id = :id AND user_id = :user_id LIMIT 1"
+        ),
+        {"id": list_id, "user_id": user_id},
+    ).mappings().first()
     
-    if not list_item:
+    if not list_row:
         raise ResourceNotFound('List', str(list_id))
     
-    return list_item
+    return list_row
 
 
 @bp.route('', methods=['POST'])
@@ -41,20 +43,29 @@ async def create_task(list_id: str):
             data = await request.get_json()
             task_data = TaskCreate(**data)
             
-            new_task = TaskModel(
-                list_id=list_uuid,
-                desc=task_data.desc,
-                expire_at=task_data.expire_at,
-            )
-            
-            session.add(new_task)
-            session.commit()
+            now = datetime.now(timezone.utc)
+            new_task_row = session.execute(
+                text(
+                    "INSERT INTO tasks (id, list_id, desc, done, completed_at, expire_at, created_at, updated_at) "
+                    "VALUES (:id, :list_id, :desc, :done, :completed_at, :expire_at, :created_at, :updated_at) "
+                    "RETURNING id, list_id, desc, done, completed_at, expire_at, created_at, updated_at"
+                ),
+                {
+                    "id": uuid4(),
+                    "list_id": list_uuid,
+                    "desc": task_data.desc,
+                    "done": False,
+                    "completed_at": None,
+                    "expire_at": task_data.expire_at,
+                    "created_at": now,
+                    "updated_at": now,
+                },
+            ).mappings().first()
             
             _update_list_status(session, list_uuid)
+            session.commit()
             
-            session.refresh(new_task)
-            
-            return jsonify(TaskResponse.model_validate(new_task).model_dump()), 201
+            return jsonify(TaskResponse.model_validate(new_task_row).model_dump()), 201
         finally:
             session.close()
     except ValidationError as e:
@@ -78,9 +89,16 @@ async def get_tasks(list_id: str):
             
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
-            tasks = session.query(TaskModel).filter(TaskModel.list_id == list_uuid).all()
+            tasks_rows = session.execute(
+                text(
+                    "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                    "created_at, updated_at "
+                    "FROM tasks WHERE list_id = :list_id"
+                ),
+                {"list_id": list_uuid},
+            ).mappings().all()
             
-            response = [TaskResponse.model_validate(task).model_dump() for task in tasks]
+            response = [TaskResponse.model_validate(task_row).model_dump() for task_row in tasks_rows]
             return jsonify(response), 200
         finally:
             session.close()
@@ -104,14 +122,19 @@ async def get_task(list_id: str, task_id: str):
             
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
-            task = session.query(TaskModel).filter(
-                (TaskModel.id == task_uuid) & (TaskModel.list_id == list_uuid)
-            ).first()
+            task_row = session.execute(
+                text(
+                    "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                    "created_at, updated_at "
+                    "FROM tasks WHERE id = :id AND list_id = :list_id LIMIT 1"
+                ),
+                {"id": task_uuid, "list_id": list_uuid},
+            ).mappings().first()
             
-            if not task:
+            if not task_row:
                 raise ResourceNotFound('Task', str(task_uuid))
             
-            return jsonify(TaskResponse.model_validate(task).model_dump()), 200
+            return jsonify(TaskResponse.model_validate(task_row).model_dump()), 200
         finally:
             session.close()
     except ValueError:
@@ -134,41 +157,68 @@ async def update_task(list_id: str, task_id: str):
             
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
-            task = session.query(TaskModel).filter(
-                (TaskModel.id == task_uuid) & (TaskModel.list_id == list_uuid)
-            ).first()
+            existing_task_row = session.execute(
+                text(
+                    "SELECT id, list_id, desc, done, completed_at, expire_at, "
+                    "created_at, updated_at "
+                    "FROM tasks WHERE id = :id AND list_id = :list_id LIMIT 1"
+                ),
+                {"id": task_uuid, "list_id": list_uuid},
+            ).mappings().first()
             
-            if not task:
+            if not existing_task_row:
                 raise ResourceNotFound('Task', str(task_uuid))
             
             data = await request.get_json()
             update_data = TaskUpdate(**data)
             
+            new_desc = existing_task_row["desc"]
+            new_done = existing_task_row["done"]
+            new_completed_at = existing_task_row["completed_at"]
+            new_expire_at = existing_task_row["expire_at"]
+            
             if update_data.desc is not None:
-                task.desc = update_data.desc
+                new_desc = update_data.desc
             
             if update_data.done is not None:
-                task.done = update_data.done
+                new_done = update_data.done
                 if update_data.done:
-                    task.completed_at = datetime.now(timezone.utc)
+                    new_completed_at = datetime.now(timezone.utc)
                 else:
-                    task.completed_at = None
+                    new_completed_at = None
             
             if update_data.expire_at is not None:
-                if not task.done:
-                    task.expire_at = update_data.expire_at
+                if not new_done:
+                    new_expire_at = update_data.expire_at
                 else:
                     raise APIException('Cannot update expiration date of completed task', status_code=400)
             
-            task.updated_at = datetime.now(timezone.utc)
+            now = datetime.now(timezone.utc)
+            
+            updated_task_row = session.execute(
+                text(
+                    "UPDATE tasks SET desc = :desc, done = :done, completed_at = :completed_at, "
+                    "expire_at = :expire_at, updated_at = :updated_at "
+                    "WHERE id = :id AND list_id = :list_id "
+                    "RETURNING id, list_id, desc, done, completed_at, expire_at, created_at, updated_at"
+                ),
+                {
+                    "id": task_uuid,
+                    "list_id": list_uuid,
+                    "desc": new_desc,
+                    "done": new_done,
+                    "completed_at": new_completed_at,
+                    "expire_at": new_expire_at,
+                    "updated_at": now,
+                },
+            ).mappings().first()
             
             if update_data.done is not None:
                 _update_list_status(session, list_uuid)
             
             session.commit()
-            session.refresh(task)
             
-            return jsonify(TaskResponse.model_validate(task).model_dump()), 200
+            return jsonify(TaskResponse.model_validate(updated_task_row).model_dump()), 200
         finally:
             session.close()
     except ValidationError as e:
@@ -193,16 +243,22 @@ async def delete_task(list_id: str, task_id: str):
             
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
-            task = session.query(TaskModel).filter(
-                (TaskModel.id == task_uuid) & (TaskModel.list_id == list_uuid)
-            ).first()
+            task_row = session.execute(
+                text(
+                    "SELECT id, list_id, desc FROM tasks "
+                    "WHERE id = :id AND list_id = :list_id LIMIT 1"
+                ),
+                {"id": task_uuid, "list_id": list_uuid},
+            ).mappings().first()
             
-            if not task:
+            if not task_row:
                 raise ResourceNotFound('Task', str(task_uuid))
             
-            task_desc = task.desc
-            session.delete(task)
-            session.commit()
+            task_desc = task_row["desc"]
+            session.execute(
+                text("DELETE FROM tasks WHERE id = :id AND list_id = :list_id"),
+                {"id": task_uuid, "list_id": list_uuid},
+            )
             
             _update_list_status(session, list_uuid)
             session.commit()
@@ -233,13 +289,35 @@ def _update_list_status(session: Session, list_id: UUID):
     - se todas as tasks estiverem como done=True, a lista deve ser marcada como done
     - se houver qualquer task com done=False, a lista deve ser marcada como done=False
     """
-    list_item = session.query(ListModel).filter(ListModel.id == list_id).first()
-    if list_item:
-        tasks = session.query(TaskModel).filter(TaskModel.list_id == list_id).all()
-        
-        if tasks and all(task.done for task in tasks):
-            list_item.done = True
+    list_row = session.execute(
+        text(
+            "SELECT id, done, updated_at FROM lists "
+            "WHERE id = :id LIMIT 1"
+        ),
+        {"id": list_id},
+    ).mappings().first()
+
+    if list_row:
+        tasks_rows = session.execute(
+            text(
+                "SELECT done FROM tasks WHERE list_id = :list_id"
+            ),
+            {"list_id": list_id},
+        ).mappings().all()
+
+        if tasks_rows and all(task_row["done"] for task_row in tasks_rows):
+            new_done = True
         else:
-            list_item.done = False
-        
-        list_item.updated_at = datetime.now(timezone.utc)
+            new_done = False
+
+        session.execute(
+            text(
+                "UPDATE lists SET done = :done, updated_at = :updated_at "
+                "WHERE id = :id"
+            ),
+            {
+                "id": list_id,
+                "done": new_done,
+                "updated_at": datetime.now(timezone.utc),
+            },
+        )

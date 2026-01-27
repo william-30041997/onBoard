@@ -2,10 +2,11 @@
 
 from functools import wraps
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from quart import request, jsonify
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from config import SessionLocal
-from models import Session as SessionModel, User
 from app.exceptions import Unauthorized
 
 
@@ -14,36 +15,40 @@ def require_auth(func):
     
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        # Get session token from cookie
         session_token = request.cookies.get('session_token')
         
         if not session_token:
             raise Unauthorized("Session token not found in cookies")
         
-        # Validate session in database
         session = SessionLocal()
         try:
-            db_session = session.query(SessionModel).filter(
-                SessionModel.session_token == session_token
-            ).first()
+            db_session_row = session.execute(
+                text(
+                    "SELECT id, user_id, session_token, expires_at, created_at "
+                    "FROM sessions WHERE session_token = :token LIMIT 1"
+                ),
+                {"token": session_token},
+            ).mappings().first()
             
-            if not db_session:
+            if not db_session_row:
                 raise Unauthorized("Invalid session token")
             
-            # Check if session is expired
-            if db_session.expires_at < datetime.now(timezone.utc):
+            if db_session_row["expires_at"] < datetime.now(timezone.utc):
                 raise Unauthorized("Session expired")
             
-            # Load user
-            user = session.query(User).filter(User.id == db_session.user_id).first()
+            user_row = session.execute(
+                text(
+                    "SELECT id, email, created_at, updated_at "
+                    "FROM users WHERE id = :user_id LIMIT 1"
+                ),
+                {"user_id": db_session_row["user_id"]},
+            ).mappings().first()
             
-            if not user:
+            if not user_row:
                 raise Unauthorized("User not found")
             
-            # Attach current_user to request context
-            request.current_user = user
+            request.current_user = SimpleNamespace(**user_row)
             
-            # Call the original function
             return await func(*args, **kwargs)
         finally:
             session.close()

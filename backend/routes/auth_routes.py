@@ -3,11 +3,11 @@
 import re
 from quart import Blueprint, request, jsonify, make_response
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from uuid import uuid4
 from datetime import datetime, timezone, timedelta
 import os
 import bcrypt
-from models import User, Session as SessionModel
 from schemas import UserCreate, UserLogin, UserResponse, SessionResponse
 from config import SessionLocal
 from app.exceptions import (
@@ -52,32 +52,42 @@ async def register():
         
         session = SessionLocal()
         try:
-
             if not validate_email_format(user_data.email):
                 raise ValueError('Formato de email inválido')
 
-            # Check if user already exists
-            existing_user = session.query(User).filter(
-                User.email == user_data.email.lower()
-            ).first()
-            
-            if existing_user:
+            existing_user_row = session.execute(
+                text(
+                    "SELECT id, email, password_hash, created_at, updated_at "
+                    "FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1"
+                ),
+                {"email": user_data.email},
+            ).mappings().first()
+
+            if existing_user_row:
                 raise DuplicateResource('User', 'email')
-            
-            # Hash password
+
             password_hash = hash_password(user_data.password)
-            
-            # Create user
-            new_user = User(
-                email=user_data.email.lower(),
-                password_hash=password_hash
-            )
-            
-            session.add(new_user)
+
+            user_id = uuid4()
+            now = datetime.now(timezone.utc)
+            new_user_row = session.execute(
+                text(
+                    "INSERT INTO users (id, email, password_hash, created_at, updated_at) "
+                    "VALUES (:id, :email, :password_hash, :created_at, :updated_at) "
+                    "RETURNING id, email, password_hash, created_at, updated_at"
+                ),
+                {
+                    "id": user_id,
+                    "email": user_data.email.lower(),
+                    "password_hash": password_hash,
+                    "created_at": now,
+                    "updated_at": now,
+                },
+            ).mappings().first()
+
             session.commit()
-            session.refresh(new_user)
-            
-            return jsonify(UserResponse.model_validate(new_user).model_dump()), 201
+
+            return jsonify(UserResponse.model_validate(new_user_row).model_dump()), 201
         finally:
             session.close()
     except ValidationError as e:
@@ -97,42 +107,48 @@ async def login():
         
         session = SessionLocal()
         try:
-            # Find user by email
-            user = session.query(User).filter(
-                User.email == login_data.email.lower()
-            ).first()
+            user_row = session.execute(
+                text(
+                    "SELECT id, email, password_hash, created_at, updated_at "
+                    "FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1"
+                ),
+                {"email": login_data.email},
+            ).mappings().first()
             
-            if not user:
+            if not user_row:
                 raise Unauthorized("Invalid email or password")
             
-            # Verify password
-            if not verify_password(login_data.password, user.password_hash):
+            if not verify_password(login_data.password, user_row["password_hash"]):
                 raise Unauthorized("Invalid email or password")
             
-            # Create session
             session_token = create_session_token()
             expiry_days = get_session_expiry_days()
             expires_at = datetime.now(timezone.utc) + timedelta(days=expiry_days)
             
-            new_session = SessionModel(
-                user_id=user.id,
-                session_token=session_token,
-                expires_at=expires_at
-            )
-            
-            session.add(new_session)
+            new_session_row = session.execute(
+                text(
+                    "INSERT INTO sessions (id, user_id, session_token, expires_at, created_at) "
+                    "VALUES (:id, :user_id, :session_token, :expires_at, :created_at) "
+                    "RETURNING id, user_id, session_token, expires_at, created_at"
+                ),
+                {
+                    "id": uuid4(),
+                    "user_id": user_row["id"],
+                    "session_token": session_token,
+                    "expires_at": expires_at,
+                    "created_at": datetime.now(timezone.utc),
+                },
+            ).mappings().first()
+
             session.commit()
-            session.refresh(new_session)
             
-            # Create response
             response_data = {
-                'user': UserResponse.model_validate(user).model_dump(),
-                'session': SessionResponse.model_validate(new_session).model_dump()
+                'user': UserResponse.model_validate(user_row).model_dump(),
+                'session': SessionResponse.model_validate(new_session_row).model_dump()
             }
             
             response = await make_response(jsonify(response_data), 200)
             
-            # Set cookie
             is_secure = os.getenv('QUART_ENV') != 'development'
             response.set_cookie(
                 'session_token',
@@ -158,7 +174,6 @@ async def login():
 async def logout():
     """Logout user by invalidating session"""
     try:
-        # Get session token from cookie
         session_token = request.cookies.get('session_token')
         
         if not session_token:
@@ -166,16 +181,12 @@ async def logout():
         
         session = SessionLocal()
         try:
-            # Find and delete session
-            db_session = session.query(SessionModel).filter(
-                SessionModel.session_token == session_token
-            ).first()
+            session.execute(
+                text("DELETE FROM sessions WHERE session_token = :token"),
+                {"token": session_token},
+            )
+            session.commit()
             
-            if db_session:
-                session.delete(db_session)
-                session.commit()
-            
-            # Create response and clear cookie
             response = await make_response(jsonify({'message': 'Logged out successfully'}), 200)
             response.set_cookie('session_token', '', max_age=0, httponly=True, secure=True, samesite='Lax')
             
