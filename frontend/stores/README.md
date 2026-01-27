@@ -1,35 +1,60 @@
-# Stores (MobX-State-Tree)
+# Stores MobX-State-Tree
 
-Esta pasta contém as stores do MobX-State-Tree para gerenciamento de estado da aplicação.
+Stores de gerenciamento de estado usando MobX-State-Tree com integração completa às APIs do backend.
 
 ## Estrutura
 
-- `rootStore.ts` - Store raiz que agrega todas as outras stores
-- `authStore.ts` - Store de autenticação (usuário, sessão)
-- `listStore.ts` - Store de listas de tarefas
-- `taskStore.ts` - Store de tarefas individuais
+### Models
+- `models/UserModel.ts` - Model de usuário
+- `models/ListModel.ts` - Model de lista (com tasks opcionais)
+- `models/TaskModel.ts` - Model de tarefa
 
-## Exemplo de Store
+### Stores
+- `authStore.ts` - Autenticação (login, register, logout, getCurrentUser)
+- `listStore.ts` - CRUD de listas
+- `taskStore.ts` - CRUD de tarefas
+- `rootStore.ts` - Store raiz que agrega todos os stores
+
+### Hooks
+- `useStore.ts` - Hooks para acessar stores nos componentes (usa singleton pattern)
+
+## Uso nos Componentes
 
 ```typescript
-import { types, flow } from "mobx-state-tree"
+'use client'
 
-export const ExampleStore = types
-  .model("ExampleStore", {
-    items: types.array(types.string),
-    loading: types.optional(types.boolean, false),
-  })
-  .actions((self) => ({
-    addItem: (item: string) => {
-      self.items.push(item)
-    },
-    fetchItems: flow(function* () {
-      self.loading = true
-      try {
-        // Fetch logic
-      } finally {
-        self.loading = false
-      }
-    }),
-  }))
+import { observer } from 'mobx-react-lite'
+import { useAuthStore, useListStore, useTaskStore } from '@/stores'
+
+export const MyComponent = observer(() => {
+  const authStore = useAuthStore()
+  const listStore = useListStore()
+  const taskStore = useTaskStore()
+
+  // Usar stores
+  if (authStore.isAuthenticated) {
+    // Usuário autenticado
+  }
+
+  // Chamar actions
+  const handleLogin = async () => {
+    try {
+      await authStore.login(email, password)
+    } catch (error) {
+      console.error('Login failed:', authStore.error)
+    }
+  }
+
+  return <div>...</div>
+})
 ```
+
+## Persistência
+
+- **AuthStore**: Salva dados do usuário no `localStorage` após login
+- **Sessão**: Gerenciada via cookies (automático com Axios `withCredentials: true`)
+
+## Sincronização
+
+- Quando uma task é criada/atualizada/deletada, o `ListStore` é automaticamente atualizado para refletir mudanças no status da lista
+- Stores se comunicam via `getRoot()` para acessar outras stores

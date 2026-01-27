@@ -1,5 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useTaskStore } from '@/stores'
 import {
   createTaskSchema,
   updateTaskSchema,
@@ -7,7 +8,9 @@ import {
   type UpdateTaskFormData,
 } from '@/lib/schemas/task.schema'
 
-export function useCreateTaskForm() {
+export function useCreateTaskForm(listId: string, onSuccess?: () => void) {
+  const taskStore = useTaskStore()
+  
   const form = useForm<CreateTaskFormData>({
     resolver: zodResolver(createTaskSchema),
     defaultValues: {
@@ -16,12 +19,21 @@ export function useCreateTaskForm() {
     },
   })
 
+  const onSubmit = form.handleSubmit(async (data) => {
+    try {
+      await taskStore.createTask(listId, data)
+      form.reset()
+      onSuccess?.()
+    } catch (error) {
+      // Erro já está no taskStore.error
+    }
+  })
+
   return {
     form,
-    onSubmit: form.handleSubmit(async (data) => {
-      // Lógica de submit será implementada nas stores MobX-State-Tree
-      console.log('Create task data:', data)
-    }),
+    onSubmit,
+    loading: taskStore.loading,
+    error: taskStore.error,
   }
 }
 

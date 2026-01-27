@@ -1,5 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useListStore } from '@/stores'
 import {
   createListSchema,
   updateListSchema,
@@ -7,7 +8,9 @@ import {
   type UpdateListFormData,
 } from '@/lib/schemas/list.schema'
 
-export function useCreateListForm() {
+export function useCreateListForm(onSuccess?: () => void) {
+  const listStore = useListStore()
+  
   const form = useForm<CreateListFormData>({
     resolver: zodResolver(createListSchema),
     defaultValues: {
@@ -16,12 +19,21 @@ export function useCreateListForm() {
     },
   })
 
+  const onSubmit = form.handleSubmit(async (data) => {
+    try {
+      await listStore.createList(data)
+      form.reset()
+      onSuccess?.()
+    } catch (error) {
+      // Erro já está no listStore.error
+    }
+  })
+
   return {
     form,
-    onSubmit: form.handleSubmit(async (data) => {
-      // Lógica de submit será implementada nas stores MobX-State-Tree
-      console.log('Create list data:', data)
-    }),
+    onSubmit,
+    loading: listStore.loading,
+    error: listStore.error,
   }
 }
 
