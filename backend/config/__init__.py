@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
@@ -30,13 +30,13 @@ def get_session() -> Session:
 
 
 async def init_db():
-    """Inicializar tabelas do banco de dados"""
+    """Verificar conectividade com o banco. Schema é gerenciado pelo Liquibase (migrations)."""
     try:
-        from models import Base
-        Base.metadata.create_all(bind=engine)
-        print("Tabelas do banco de dados inicializadas")
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        print("Conexão com o banco de dados OK")
     except Exception as e:
-        print(f"Não foi possível inicializar o banco de dados: {e}")
+        print(f"Não foi possível conectar ao banco de dados: {e}")
 
 
 async def close_db():
