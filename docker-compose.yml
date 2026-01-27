@@ -18,5 +18,28 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build: ./backend
+    container_name: todo_backend
+    env_file: .env.docker
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  liquibase:
+    image: liquibase/liquibase:4.28
+    container_name: todo_liquibase
+    working_dir: /liquibase/changelog
+    volumes:
+      - ./backend:/liquibase/changelog
+      - ./backend/scripts/liquibase-entrypoint.sh:/liquibase/entrypoint.sh
+    env_file: .env.docker
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/liquibase/entrypoint.sh"]
+
 volumes:
   todo_db_data:

@@ -14,9 +14,7 @@ help:
 	@echo ""
 	@echo "Running:"
 	@echo "  make run           - Executar aplicação localmente"
-	@echo "  make docker-build  - Build Docker image"
-	@echo "  make docker-up     - Iniciar serviços com Docker Compose"
-	@echo "  make docker-down   - Parar serviços com Docker Compose"
+	@echo "  make docker-build  - Build da imagem Docker do backend"
 	@echo ""
 	@echo "Database:"
 	@echo "  make db-init       - Inicializar banco de dados"
@@ -62,13 +60,8 @@ clean:
 	rm -rf build/ dist/
 
 docker-build:
-	docker build -t todo-back:latest .
-
-docker-up:
-	docker compose up --build
-
-docker-down:
-	docker compose down
+	# Build apenas da imagem do backend (imagem usada pelo docker-compose na raiz)
+	docker build -t todo-back-app:latest .
 
 db-init:
 	@echo "O banco de dados será inicializado automaticamente no início da aplicação"

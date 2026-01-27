@@ -27,6 +27,17 @@ Agora que todas as rotas funcionam, temos que adicionar o model de user e sessã
 Alem disso, criaremos a autenticação via middlere da sessão encaminhada. 
 
 ### Etapa 3
-Atualmente temos apenas o postgres rodando no docker. Nesta etapa é preciso passar o backend também lá para dentro. Então vamos executar essa integração e deixar tudo rodando no docker. perceba que temos um programa que esta rodando localmente que é o liquidbase, temos que passar ele tbm para o docker, pois esta rodando na maquina. 
+Atualmente temos apenas o postgres rodando no docker. Nesta etapa é preciso passar o backend também lá para dentro. Então vamos executar essa integração e deixar tudo rodando no docker. perceba que temos um programa que esta rodando localmente que é o liquidbase, temos que passar ele tbm para o docker, pois esta rodando na maquina. Prepara o ambiente para essa execução
 
+### Etapa 4
+Agora vamos fazer o set inicial do ambiente do frontend
+stack:
+* Typescript
+* React
+* MobX 
+* MobX-State-Tree
+* Nextjs
+* Para componentes, podemos usar o shadcn
+* Para style usaremos o tailwindcss
 
+Nessa etapa apenas vamos configurar o ambiente

@@ -114,7 +114,7 @@ class TaskCreate(BaseModel):
     expire_at: Optional[datetime] = Field(None, alias='expireAt')
     
     class Config:
-        populate_by_name = True  # Aceita ambos 'expire_at' e 'expireAt'
+        populate_by_name = True 
 
 
 class TaskUpdate(BaseModel):
@@ -123,7 +123,7 @@ class TaskUpdate(BaseModel):
     expire_at: Optional[datetime] = Field(None, alias='expireAt')
     
     class Config:
-        populate_by_name = True  # Aceita ambos 'expire_at' e 'expireAt'
+        populate_by_name = True 
 
 
 class TaskResponse(BaseModel):

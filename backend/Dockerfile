@@ -14,8 +14,8 @@ RUN pip install poetry
 # Copy project files
 COPY pyproject.toml poetry.lock* ./
 
-# Install Python dependencies
-RUN poetry config virtualenvs.create false && poetry install --no-dev
+# Install Python dependencies (only libs, not the project itself)
+RUN poetry config virtualenvs.create false && poetry install --without dev --no-root
 
 # Copy application code
 COPY . .
