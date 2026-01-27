@@ -31,13 +31,11 @@ def _validate_list_ownership(session: Session, list_id: UUID, user_id: UUID):
 @bp.route('', methods=['POST'])
 @require_auth
 async def create_task(list_id: str):
-    """Create a new task in a list"""
     try:
         session = SessionLocal()
         try:
             list_uuid = UUID(list_id)
             
-            # Validate list ownership
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             data = await request.get_json()
@@ -78,7 +76,6 @@ async def get_tasks(list_id: str):
         try:
             list_uuid = UUID(list_id)
             
-            # Validate list ownership
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             tasks = session.query(TaskModel).filter(TaskModel.list_id == list_uuid).all()
@@ -105,7 +102,6 @@ async def get_task(list_id: str, task_id: str):
             list_uuid = UUID(list_id)
             task_uuid = UUID(task_id)
             
-            # Validate list ownership
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task = session.query(TaskModel).filter(
@@ -136,7 +132,6 @@ async def update_task(list_id: str, task_id: str):
             list_uuid = UUID(list_id)
             task_uuid = UUID(task_id)
             
-            # Validate list ownership
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task = session.query(TaskModel).filter(
@@ -196,7 +191,6 @@ async def delete_task(list_id: str, task_id: str):
             list_uuid = UUID(list_id)
             task_uuid = UUID(task_id)
             
-            # Validate list ownership
             _validate_list_ownership(session, list_uuid, request.current_user.id)
             
             task = session.query(TaskModel).filter(

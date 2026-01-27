@@ -19,33 +19,27 @@ def create_app():
     async def shutdown():
         await close_db()
     
-    # Register blueprints
     app.register_blueprint(auth_routes.bp)
     app.register_blueprint(list_routes.bp)
     app.register_blueprint(task_routes.bp)
     
-    # Health check endpoint
     @app.route('/health', methods=['GET'])
     async def health():
         return jsonify({'status': 'healthy'}), 200
     
-    # Custom API exception handler
     @app.errorhandler(APIException)
     async def handle_api_exception(error):
         return jsonify(error.to_dict()), error.status_code
     
-    # Unauthorized exception handler
     @app.errorhandler(Unauthorized)
     async def handle_unauthorized(error):
         return jsonify(error.to_dict()), error.status_code
     
-    # Pydantic validation error handler
     @app.errorhandler(ValidationError)
     async def handle_validation_error(error):
         exc = ValidationException(error)
         return jsonify(exc.to_dict()), exc.status_code
     
-    # Error handlers
     @app.errorhandler(404)
     async def not_found(error):
         return jsonify({'error': 'Not found'}), 404

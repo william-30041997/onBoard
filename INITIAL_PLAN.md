@@ -25,3 +25,8 @@ Disclamers:
 ### Etapa 2
 Agora que todas as rotas funcionam, temos que adicionar o model de user e sessão. Precisaremos criar autenticação via cookies. Então teremos o model de usuario e o model de sessao (ambos voce vai criar). Como agora temos o user, então precisamos relacionar as duas tabelas existentes a este model.
 Alem disso, criaremos a autenticação via middlere da sessão encaminhada. 
+
+### Etapa 3
+Atualmente temos apenas o postgres rodando no docker. Nesta etapa é preciso passar o backend também lá para dentro. Então vamos executar essa integração e deixar tudo rodando no docker. perceba que temos um programa que esta rodando localmente que é o liquidbase, temos que passar ele tbm para o docker, pois esta rodando na maquina. 
+
+
