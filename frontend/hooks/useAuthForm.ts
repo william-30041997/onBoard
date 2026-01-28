@@ -24,7 +24,7 @@ export function useLoginForm(onSuccess?: () => void) {
       await authStore.login(data.email, data.password)
       onSuccess?.()
     } catch (error) {
-      // Erro já está no authStore.error
+      console.error(error)
     }
   })
 
@@ -53,7 +53,7 @@ export function useRegisterForm(onSuccess?: () => void) {
       await authStore.register(data.email, data.password, data.name)
       onSuccess?.()
     } catch (error) {
-      // Erro já está no authStore.error
+      console.error(error)
     }
   })
 

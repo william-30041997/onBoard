@@ -32,25 +32,19 @@ export const ListStore = types
         const response = yield apiClient.get<ListWithTasks[]>('/lists')
         self.lists.clear()
         
-        // Processar cada lista e suas tasks
         const root = getRoot(self) as any
         const taskStore = root?.taskStore
         
-        // Coletar todas as tasks de todas as listas
         const allTasks: any[] = []
         
         response.data.forEach((listData: ListWithTasks) => {
-          // Criar a lista
           self.lists.set(listData.id, ListModel.create(listData))
           
-          // Coletar tasks para adicionar depois
           if (listData.tasks && listData.tasks.length > 0) {
             allTasks.push(...listData.tasks)
           }
         })
         
-        // Adicionar todas as tasks ao taskStore usando action
-        // Usar yield para garantir que a action seja executada no contexto correto
         if (taskStore && allTasks.length > 0) {
           yield taskStore.addTasks(allTasks)
         }
@@ -72,10 +66,8 @@ export const ListStore = types
         const response = yield apiClient.get<ListWithTasks>(`/lists/${listId}`)
         const listData = response.data
         
-        // Criar/atualizar a lista
         self.lists.set(listId, ListModel.create(listData))
         
-        // Adicionar tasks ao taskStore se existirem
         const root = getRoot(self) as any
         const taskStore = root?.taskStore
         
@@ -162,7 +154,6 @@ export const ListStore = types
       self.error = null
     },
 
-    // Action para atualizar o status da lista baseado nas tasks
     updateListStatus(listId: string, allDone: boolean) {
       const list = self.lists.get(listId)
       if (list && list.done !== allDone) {

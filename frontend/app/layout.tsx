@@ -5,8 +5,8 @@ import "./globals.css"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "TODO List",
-  description: "TODO List Application",
+  title: "Alude OnBoarding",
+  description: "Alude OnBoarding Application",
 }
 
 export default function RootLayout({
@@ -16,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className={inter.className}>
+      <body className={`${inter.className} h-screen overflow-hidden`}>
         {children}
       </body>
     </html>

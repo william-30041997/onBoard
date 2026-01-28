@@ -57,7 +57,7 @@ async def register():
 
             existing_user_row = session.execute(
                 text(
-                    "SELECT id, email, password_hash, created_at, updated_at "
+                    "SELECT id, email, password_hash, name, created_at, updated_at "
                     "FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1"
                 ),
                 {"email": user_data.email},
@@ -72,14 +72,15 @@ async def register():
             now = datetime.now(timezone.utc)
             new_user_row = session.execute(
                 text(
-                    "INSERT INTO users (id, email, password_hash, created_at, updated_at) "
-                    "VALUES (:id, :email, :password_hash, :created_at, :updated_at) "
-                    "RETURNING id, email, password_hash, created_at, updated_at"
+                    "INSERT INTO users (id, email, password_hash, name, created_at, updated_at) "
+                    "VALUES (:id, :email, :password_hash, :name, :created_at, :updated_at) "
+                    "RETURNING id, email, password_hash, name, created_at, updated_at"
                 ),
                 {
                     "id": user_id,
                     "email": user_data.email.lower(),
                     "password_hash": password_hash,
+                    "name": user_data.name,
                     "created_at": now,
                     "updated_at": now,
                 },
@@ -109,7 +110,7 @@ async def login():
         try:
             user_row = session.execute(
                 text(
-                    "SELECT id, email, password_hash, created_at, updated_at "
+                    "SELECT id, email, password_hash, name, created_at, updated_at "
                     "FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1"
                 ),
                 {"email": login_data.email},

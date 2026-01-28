@@ -1,4 +1,5 @@
 from quart import Quart, jsonify
+from quart_cors import cors
 from pydantic import ValidationError
 from dotenv import load_dotenv
 from config import init_db, close_db
@@ -10,6 +11,14 @@ load_dotenv()
 
 def create_app():
     app = Quart(__name__)
+    
+    app = cors(
+        app,
+        allow_origin=["http://localhost:3000"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
     
     @app.before_serving
     async def startup():

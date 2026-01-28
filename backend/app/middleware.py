@@ -38,7 +38,7 @@ def require_auth(func):
             
             user_row = session.execute(
                 text(
-                    "SELECT id, email, created_at, updated_at "
+                    "SELECT id, email, name, created_at, updated_at "
                     "FROM users WHERE id = :user_id LIMIT 1"
                 ),
                 {"user_id": db_session_row["user_id"]},

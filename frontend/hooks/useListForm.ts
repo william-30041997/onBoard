@@ -25,7 +25,7 @@ export function useCreateListForm(onSuccess?: () => void) {
       form.reset()
       onSuccess?.()
     } catch (error) {
-      // Erro já está no listStore.error
+      console.error(error)
     }
   })
 
@@ -51,11 +51,9 @@ export function useUpdateListForm(initialData?: Partial<UpdateListFormData>, onS
 
   const onSubmit = form.handleSubmit(async (data) => {
     try {
-      // Esta função será chamada com listId externamente
-      // O hook apenas retorna a função de submit
       onSuccess?.()
     } catch (error) {
-      // Erro já está no listStore.error
+      console.error(error)
     }
   })
 

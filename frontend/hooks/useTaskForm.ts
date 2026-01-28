@@ -21,13 +21,10 @@ export function useCreateTaskForm(listId: string, onSuccess?: () => void) {
 
   const onSubmit = form.handleSubmit(async (data) => {
     try {
-      // Converter Date para ISO string se existir, caso contrário não enviar o campo
-      // O backend espera expireAt como string ISO ou null (mas não undefined)
       const payload: any = {
         desc: data.desc,
       }
       
-      // Só adicionar expireAt se houver valor, senão enviar null explicitamente
       if (data.expireAt) {
         payload.expireAt = data.expireAt.toISOString()
       } else {
@@ -38,7 +35,7 @@ export function useCreateTaskForm(listId: string, onSuccess?: () => void) {
       form.reset()
       onSuccess?.()
     } catch (error) {
-      // Erro já está no taskStore.error
+      console.error(error)
     }
   })
 
@@ -64,7 +61,6 @@ export function useUpdateTaskForm(listId: string, taskId: string, initialData?: 
 
   const onSubmit = form.handleSubmit(async (data) => {
     try {
-      // Converter Date para ISO string se existir, caso contrário null
       const payload: any = {}
       
       if (data.desc !== undefined) {
@@ -82,7 +78,7 @@ export function useUpdateTaskForm(listId: string, taskId: string, initialData?: 
       await taskStore.updateTask(listId, taskId, payload)
       onSuccess?.()
     } catch (error) {
-      // Erro já está no taskStore.error
+      console.error(error)
     }
   })
 

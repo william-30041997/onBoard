@@ -50,18 +50,15 @@ export const ViewList = observer(() => {
   return (
     <div className="flex items-center gap-3 w-full overflow-x-auto justify-start max-w-full">
       <div className="space-y-4 mb-10">
-        <h2 className="text-2xl font-semibold">Listas</h2>
+    
         {listStore.loading ? (
           <p className="text-muted-foreground">Carregando listas...</p>
         ) : (
           <div className="space-y-2 flex items-start gap-3 w-full overflow-x-none justify-start max-w-full">
-            {listStore.allLists.length === 0 ? (
-              <p className="text-muted-foreground">Nenhuma lista encontrada. Crie uma nova lista!</p>
-            ) : (
-              listStore.allLists.map((list) => (
+            
+              {listStore.allLists.map((list) => (
                 <ListCard key={list.id} list={list} isNew={newListId === list.id} />
-              ))
-            )}
+              ))}
             
             <CreateListPopover
               trigger={

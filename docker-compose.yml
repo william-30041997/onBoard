@@ -43,16 +43,15 @@ services:
         condition: service_healthy
     entrypoint: ["/bin/sh", "/liquibase/entrypoint.sh"]
 
-  # Frontend service (preparado para quando necessário)
-  # frontend:
-  #   build: ./frontend
-  #   container_name: todo_frontend
-  #   depends_on:
-  #     - backend
-  #   ports:
-  #     - "3000:3000"
-  #   environment:
-  #     - NEXT_PUBLIC_API_URL=http://backend:8000
+  frontend:
+    build: ./frontend
+    container_name: todo_frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000
 
 volumes:
   todo_db_data:

@@ -13,6 +13,7 @@ import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog'
 import { TaskItem } from '@/modules/tasks/ui/TaskItem'
 import { CreateTaskPopover } from '@/modules/tasks/components/CreateTaskPopover'
 import type { ListModelType } from '@/stores/models'
+import { cn } from '@/lib/utils'
 
 interface ListCardProps {
   list: ListModelType
@@ -88,13 +89,6 @@ const ListCardComponent = observer(({ list, isNew = false }: ListCardProps) => {
   }
 
   const showToggle = isHovered || list.done
-  
-  // Carregar tasks apenas quando necessário (lazy loading)
-  // Não fazer fetch automático para evitar loops infinitos
-  // As tasks serão carregadas quando:
-  // 1. O usuário criar uma task (via CreateTaskPopover)
-  // 2. O usuário interagir com o card (se necessário)
-  // 3. Quando a lista for selecionada (via page.tsx)
 
   return (
     <>
@@ -125,7 +119,7 @@ const ListCardComponent = observer(({ list, isNew = false }: ListCardProps) => {
             />
           </motion.div>
 
-          <div className="flex-1 mx-2 min-w-0">
+          <div className={cn("flex-1 min-w-0", isHovered || list.done ? 'mx-2' : '')}>
             {isEditing ? (
               <Input
                 ref={inputRef}
@@ -150,7 +144,7 @@ const ListCardComponent = observer(({ list, isNew = false }: ListCardProps) => {
                 animate={{ x: isHovered && !list.done ? 10 : 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={handleTitleClick}
-                className={`text-lg font-medium cursor-text relative z-0 ${list.done ? 'text-muted-foreground line-through' : ''}`}
+                className={`text-lg font-medium cursor-text relative z-0 ${list.done ? 'text-muted-foreground' : ''}`}
                 style={{ wordBreak: 'break-word' }}
               >
                 {list.name}

@@ -109,7 +109,6 @@ export const AuthStore = types
     }),
 
     loadUserFromStorage() {
-      // Verificar se estamos no client-side (navegador)
       if (typeof window === 'undefined') {
         return
       }

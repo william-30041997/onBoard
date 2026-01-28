@@ -162,4 +162,28 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="003-add-user-name" author="backend-team">
+        <comment>Add name field to users table</comment>
+        
+        <!-- Add name column to users table (nullable first) -->
+        <addColumn tableName="users">
+            <column name="name" type="VARCHAR(255)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        
+        <!-- Update existing users with a default name based on email -->
+        <sql>
+            UPDATE users 
+            SET name = SPLIT_PART(email, '@', 1) 
+            WHERE name IS NULL OR name = '';
+        </sql>
+        
+        <!-- Make name column NOT NULL after updating existing data -->
+        <addNotNullConstraint 
+            tableName="users" 
+            columnName="name" 
+            columnDataType="VARCHAR(255)"/>
+    </changeSet>
+
 </databaseChangeLog>

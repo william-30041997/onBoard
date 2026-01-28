@@ -1,8 +1,3 @@
-/**
- * Tipos dos formulários
- * Tipos inferidos dos schemas Zod
- */
-
 export type {
   LoginFormData,
   RegisterFormData,

@@ -1,8 +1,3 @@
-/**
- * Tipos de resposta da API
- * Baseados nos schemas Pydantic do backend
- */
-
 export interface User {
   id: string
   email: string

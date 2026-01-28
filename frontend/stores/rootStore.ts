@@ -37,7 +37,6 @@ export function createRootStore(): RootStoreType {
     },
   })
 
-  // Só carregar do localStorage no client-side
   if (typeof window !== 'undefined') {
     rootStoreInstance.authStore.loadUserFromStorage()
   }
