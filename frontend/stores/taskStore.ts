@@ -11,6 +11,8 @@ export const TaskStore = types
   })
   .views((self) => ({
     getTasksByListId(listId: string) {
+      // Retornar array filtrado - o observer do MobX otimiza automaticamente
+      // Ele só re-renderiza componentes que observam tasks desta lista específica
       return Array.from(self.tasks.values()).filter((task) => task.list_id === listId)
     },
 
@@ -36,11 +38,8 @@ export const TaskStore = types
           self.tasks.set(taskData.id, TaskModel.create(taskData))
         })
 
-        const root = getRoot(self) as any
-        if (root?.listStore) {
-          yield root.listStore.fetchListById(listId)
-        }
-
+        // Não fazer fetchListById após fetchTasks para evitar re-renders desnecessários
+        // As tasks já foram atualizadas no store
         return Array.from(self.tasks.values()).filter((task) => task.list_id === listId)
       } catch (error: any) {
         const errorMessage = error.response?.data?.error || error.message || 'Failed to fetch tasks'
@@ -67,17 +66,22 @@ export const TaskStore = types
       }
     }),
 
-    createTask: flow(function* (listId: string, data: CreateTaskFormData) {
+    createTask: flow(function* (listId: string, data: any) {
       self.loading = true
       self.error = null
       try {
+        // O payload já vem convertido do hook (expireAt como string ISO ou null)
         const response = yield apiClient.post<Task>(`/lists/${listId}/tasks`, data)
         const newTask = TaskModel.create(response.data)
         self.tasks.set(response.data.id, newTask)
 
+        // Atualizar status da lista após criar task (backend atualiza o status)
         const root = getRoot(self) as any
         if (root?.listStore) {
-          yield root.listStore.fetchListById(listId)
+          const listTasks = Array.from(self.tasks.values()).filter(t => t.list_id === listId)
+          const allDone = listTasks.length > 0 && listTasks.every(t => t.done)
+          // Usar a action do listStore para atualizar o status
+          root.listStore.updateListStatus(listId, allDone)
         }
 
         return newTask
@@ -106,9 +110,15 @@ export const TaskStore = types
           self.tasks.set(taskId, TaskModel.create(response.data))
         }
 
+        // Não fazer fetchListById para evitar re-renders desnecessários
+        // A lista será atualizada automaticamente quando necessário
         const root = getRoot(self) as any
         if (root?.listStore) {
-          yield root.listStore.fetchListById(listId)
+          // Recalcular o status da lista baseado nas tasks
+          const listTasks = Array.from(self.tasks.values()).filter(t => t.list_id === listId)
+          const allDone = listTasks.length > 0 && listTasks.every(t => t.done)
+          // Usar a action do listStore para atualizar o status
+          root.listStore.updateListStatus(listId, allDone)
         }
 
         return self.tasks.get(taskId)
@@ -128,9 +138,13 @@ export const TaskStore = types
         yield apiClient.delete(`/lists/${listId}/tasks/${taskId}`)
         self.tasks.delete(taskId)
 
+        // Atualizar status da lista localmente sem fazer fetch completo
         const root = getRoot(self) as any
         if (root?.listStore) {
-          yield root.listStore.fetchListById(listId)
+          const listTasks = Array.from(self.tasks.values()).filter(t => t.list_id === listId)
+          const allDone = listTasks.length > 0 && listTasks.every(t => t.done)
+          // Usar a action do listStore para atualizar o status
+          root.listStore.updateListStatus(listId, allDone)
         }
       } catch (error: any) {
         const errorMessage = error.response?.data?.error || error.message || 'Failed to delete task'
@@ -146,12 +160,19 @@ export const TaskStore = types
       if (!task) {
         throw new Error('Task not found')
       }
-      yield (self as any).updateTask(listId, taskId, { done: !task.done, expireAt: task.expire_at ? new Date(task.expire_at) : undefined })
+      yield (self as any).updateTask(listId, taskId, { done: !task.done })
     }),
 
     clearError() {
       self.error = null
     },
+
+    // Action para adicionar tasks em lote (usado quando fetchLists retorna tasks)
+    addTasks: flow(function* (tasksData: Task[]) {
+      tasksData.forEach((taskData: Task) => {
+        self.tasks.set(taskData.id, TaskModel.create(taskData))
+      })
+    }),
   }))
 
 export type TaskStoreType = typeof TaskStore.Type

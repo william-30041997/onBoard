@@ -21,7 +21,20 @@ export function useCreateTaskForm(listId: string, onSuccess?: () => void) {
 
   const onSubmit = form.handleSubmit(async (data) => {
     try {
-      await taskStore.createTask(listId, data)
+      // Converter Date para ISO string se existir, caso contrário não enviar o campo
+      // O backend espera expireAt como string ISO ou null (mas não undefined)
+      const payload: any = {
+        desc: data.desc,
+      }
+      
+      // Só adicionar expireAt se houver valor, senão enviar null explicitamente
+      if (data.expireAt) {
+        payload.expireAt = data.expireAt.toISOString()
+      } else {
+        payload.expireAt = null
+      }
+      
+      await taskStore.createTask(listId, payload)
       form.reset()
       onSuccess?.()
     } catch (error) {

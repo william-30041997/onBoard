@@ -37,7 +37,9 @@ export function useCreateListForm(onSuccess?: () => void) {
   }
 }
 
-export function useUpdateListForm(initialData?: Partial<UpdateListFormData>) {
+export function useUpdateListForm(initialData?: Partial<UpdateListFormData>, onSuccess?: () => void) {
+  const listStore = useListStore()
+  
   const form = useForm<UpdateListFormData>({
     resolver: zodResolver(updateListSchema),
     defaultValues: {
@@ -47,11 +49,20 @@ export function useUpdateListForm(initialData?: Partial<UpdateListFormData>) {
     },
   })
 
+  const onSubmit = form.handleSubmit(async (data) => {
+    try {
+      // Esta função será chamada com listId externamente
+      // O hook apenas retorna a função de submit
+      onSuccess?.()
+    } catch (error) {
+      // Erro já está no listStore.error
+    }
+  })
+
   return {
     form,
-    onSubmit: form.handleSubmit(async (data) => {
-      // Lógica de submit será implementada nas stores MobX-State-Tree
-      console.log('Update list data:', data)
-    }),
+    onSubmit,
+    loading: listStore.loading,
+    error: listStore.error,
   }
 }

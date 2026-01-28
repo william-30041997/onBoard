@@ -2,20 +2,16 @@
 
 import { observer } from 'mobx-react-lite'
 import { useEffect, useState } from 'react'
-import { useAuthStore, useListStore, useTaskStore } from '@/stores'
+import { useAuthStore, useListStore } from '@/stores'
 import { AuthModal, AuthModalProvider, useAuthModal } from '@/modules/auth'
 import { ViewList } from '@/modules/lists'
-import { TaskList, CreateTaskModal } from '@/modules/tasks'
 import { Button } from '@/components/ui/button'
 import { DoorOpenIcon } from 'lucide-react'
 
 const HomeContentInner = observer(() => {
   const authStore = useAuthStore()
   const listStore = useListStore()
-  const taskStore = useTaskStore()
   const { openModal } = useAuthModal()
-  const [selectedListId, setSelectedListId] = useState<string | null>(null)
-  const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -29,31 +25,15 @@ const HomeContentInner = observer(() => {
         })
       }
     }
-  }, [authStore])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (authStore.isAuthenticated) {
       listStore.fetchLists().catch(() => {
       })
     }
-  }, [authStore.isAuthenticated, listStore])
-
-  useEffect(() => {
-    if (selectedListId) {
-      taskStore.fetchTasks(selectedListId).catch(() => {
-      })
-    }
-  }, [selectedListId, taskStore])
-
-  const handleListClick = (listId: string) => {
-    setSelectedListId(listId === selectedListId ? null : listId)
-  }
-
-  const handleCreateTask = () => {
-    if (selectedListId) {
-      setIsCreateTaskModalOpen(true)
-    }
-  }
+  }, [authStore.isAuthenticated])
 
   if (!mounted) {
     return (
@@ -89,7 +69,6 @@ const HomeContentInner = observer(() => {
             <button
               onClick={async () => {
                 await authStore.logout()
-                setSelectedListId(null)
                 openModal('login')
               }}
               className='hover:text-destructive/80 hover:cursor-pointer flex items-center gap-2'
@@ -100,23 +79,11 @@ const HomeContentInner = observer(() => {
           )}
         </div>
         
-        <ViewList 
-          selectedListId={selectedListId}
-          onListClick={handleListClick}
-        />
+        <ViewList />
       </div>
 
       {/* Modal de autenticação */}
       <AuthModal />
-
-      {/* Modal de criar tarefa */}
-      {selectedListId && (
-        <CreateTaskModal
-          listId={selectedListId}
-          open={isCreateTaskModalOpen}
-          onOpenChange={setIsCreateTaskModalOpen}
-        />
-      )}
     </main>
   )
 })

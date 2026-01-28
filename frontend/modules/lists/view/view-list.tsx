@@ -9,12 +9,7 @@ import { CreateListPopover } from '../components/CreateListPopover'
 import { Button } from '@/components/ui/button'
 import { useAuthModal } from '@/modules/auth'
 
-interface ViewListProps {
-  selectedListId: string | null
-  onListClick: (listId: string) => void
-}
-
-export const ViewList = observer(({ selectedListId, onListClick }: ViewListProps) => {
+export const ViewList = observer(() => {
   const authStore = useAuthStore()
   const listStore = useListStore()
   const { openModal } = useAuthModal()
@@ -36,7 +31,8 @@ export const ViewList = observer(({ selectedListId, onListClick }: ViewListProps
     }
     
     previousListsIdsRef.current = currentIds
-  }, [listStore.allLists])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listStore.allLists.length])
 
   if (!authStore.isAuthenticated) {
     return (
@@ -58,18 +54,12 @@ export const ViewList = observer(({ selectedListId, onListClick }: ViewListProps
         {listStore.loading ? (
           <p className="text-muted-foreground">Carregando listas...</p>
         ) : (
-          <div className="space-y-2 flex items-center gap-3 w-full overflow-x-none justify-start max-w-full">
+          <div className="space-y-2 flex items-start gap-3 w-full overflow-x-none justify-start max-w-full">
             {listStore.allLists.length === 0 ? (
               <p className="text-muted-foreground">Nenhuma lista encontrada. Crie uma nova lista!</p>
             ) : (
               listStore.allLists.map((list) => (
-                <div
-                  key={list.id}
-                  onClick={() => onListClick(list.id)}
-                  className={selectedListId === list.id ? 'ring-2 ring-primary rounded-lg' : ''}
-                >
-                  <ListCard list={list} isNew={newListId === list.id} />
-                </div>
+                <ListCard key={list.id} list={list} isNew={newListId === list.id} />
               ))
             )}
             
@@ -77,7 +67,7 @@ export const ViewList = observer(({ selectedListId, onListClick }: ViewListProps
               trigger={
                 <Button
                   variant="outline"
-                  className="w-full border-dashed justify-start text-muted-foreground hover:text-foreground"
+                  className="w-full border-dashed justify-center text-muted-foreground hover:text-foreground min-w-[200px] min-h-[100px] hover:cursor-pointer hover:bg-transparent"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Criar Lista

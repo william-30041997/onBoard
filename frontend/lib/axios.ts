@@ -16,4 +16,13 @@ const apiClient: AxiosInstance = axios.create({
   },
 })
 
+// Interceptor para garantir serialização correta de null
+apiClient.interceptors.request.use((config) => {
+  if (config.data && typeof config.data === 'object') {
+    // Garantir que null seja serializado corretamente (não como string "null")
+    config.data = JSON.parse(JSON.stringify(config.data))
+  }
+  return config
+})
+
 export default apiClient
