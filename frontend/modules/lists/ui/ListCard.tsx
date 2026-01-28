@@ -125,7 +125,7 @@ const ListCardComponent = observer(({ list, isNew = false }: ListCardProps) => {
             />
           </motion.div>
 
-          <div className="flex-1 mx-2">
+          <div className="flex-1 mx-2 min-w-0">
             {isEditing ? (
               <Input
                 ref={inputRef}
@@ -142,7 +142,7 @@ const ListCardComponent = observer(({ list, isNew = false }: ListCardProps) => {
                     handleCancel()
                   }
                 }}
-                className="h-7 text-lg font-medium w-full" 
+                className="h-auto text-lg font-medium w-full" 
                 onClick={(e) => e.stopPropagation()}
               />
             ) : (
@@ -150,7 +150,8 @@ const ListCardComponent = observer(({ list, isNew = false }: ListCardProps) => {
                 animate={{ x: isHovered && !list.done ? 10 : 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={handleTitleClick}
-                className={`text-lg font-medium !hover:cursor-pointer ${list.done ? ' text-muted-foreground' : ''}`}
+                className={`text-lg font-medium cursor-text relative z-0 ${list.done ? 'text-muted-foreground line-through' : ''}`}
+                style={{ wordBreak: 'break-word' }}
               >
                 {list.name}
               </motion.span>

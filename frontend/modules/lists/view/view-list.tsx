@@ -48,8 +48,8 @@ export const ViewList = observer(() => {
   }
 
   return (
-    <div className="flex items-center gap-3 w-full overflow-x-none justify-start max-w-full">
-      <div className="space-y-4">
+    <div className="flex items-center gap-3 w-full overflow-x-auto justify-start max-w-full">
+      <div className="space-y-4 mb-10">
         <h2 className="text-2xl font-semibold">Listas</h2>
         {listStore.loading ? (
           <p className="text-muted-foreground">Carregando listas...</p>
@@ -76,9 +76,7 @@ export const ViewList = observer(() => {
             />
           </div>
         )}
-        {listStore.error && (
-          <p className="text-destructive text-sm">{listStore.error}</p>
-        )}
+      
       </div>
     </div>
   )
